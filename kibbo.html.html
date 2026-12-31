@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GSB_Library — Live Libraries Scan Desk</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --surface: #ffffff;
+      --surface-soft: #f0ece4;
+      --green-dark: #103b2c;
+      --green-mid: #1f6349;
+      --green-soft: #e6f3ec;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --slate: #334155;
+      --muted: #64748b;
+      --border: #dfd8cc;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(16, 59, 44, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: #1c2421;
+      min-height: 100vh;
+    }
+
+    /* Focus Lost Overlay */
+    #focusOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 59, 44, 0.92);
+      color: #fff;
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      padding: 24px;
+      cursor: pointer;
+    }
+    #focusOverlay.active { display: flex; }
+    #focusOverlay h2 { margin: 0 0 8px; font-size: 28px; letter-spacing: 0.5px; }
+    #focusOverlay p { margin: 0; opacity: 0.9; font-size: 16px; }
+
+    /* Top Header */
+    header {
+      background: var(--green-dark);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #4ade80; box-shadow: 0 0 10px #4ade80;
+    }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: 0.2px; }
+    .brand span { font-size: 12px; opacity: 0.85; display: block; }
+
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill-toggle {
+      display: inline-flex;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .pill-toggle button {
+      border: 0;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pill-toggle button.active {
+      background: #ffffff;
+      color: var(--green-dark);
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Owner Layout */
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Reader Catalogue View */
+    #readerView {
+      display: none;
+      max-width: 980px;
+      margin: 28px auto 48px;
+      padding: 0 20px;
+    }
+    #readerView.active { display: block; }
+    .reader-head {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .reader-head h2 { margin: 0 0 4px; color: var(--green-dark); font-size: 22px; }
+    .reader-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .reader-lock-note {
+      background: var(--surface-soft);
+      color: var(--slate);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .reader-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    #readerSearch {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      outline: none;
+    }
+    #readerSearch:focus { border-color: var(--green-dark); }
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--slate);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--green-dark);
+      color: #fff;
+      border-color: var(--green-dark);
+    }
+    .book-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .book-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .book-card h3 {
+      margin: 0 0 4px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      line-height: 1.25;
+      color: #14221c;
+    }
+    .book-card .author { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+    .book-card .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--slate);
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .avail-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      align-self: flex-start;
+    }
+    .avail-badge.ok { background: var(--green-soft); color: var(--green-dark); }
+    .avail-badge.out { background: var(--amber-soft); color: #92400e; }
+    .avail-badge.ext { background: var(--surface-soft); color: var(--slate); }
+
+    /* Result Banner */
+    .scan-banner {
+      background: var(--green-dark);
+      color: #fff;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .scan-banner.external { background: #78350f; }
+    .scan-banner.error { background: #7f1d1d; }
+    .scan-banner-title {
+      font-size: 13px;
+      letter-spacing: 1.6px;
+      font-weight: 700;
+      text-transform: uppercase;
+      opacity: 0.95;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--green-soft);
+      color: var(--green-dark);
+    }
+    .status-badge.external { background: var(--amber-soft); color: #92400e; }
+    .status-badge.error { background: var(--red-soft); color: var(--red); }
+
+    .result-body { padding: 22px; }
+    .book-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      line-height: 1.2;
+      margin: 0 0 8px;
+      color: #14221c;
+    }
+    .book-sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+
+    .external-notice {
+      background: var(--amber-soft);
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .meta-card {
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      row-gap: 10px;
+      column-gap: 12px;
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+    .meta-label { color: var(--muted); }
+    .meta-val { font-weight: 700; color: var(--green-dark); word-break: break-all; }
+
+    .lifecycle-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      background: #fcfbf9;
+    }
+    .lifecycle-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .state-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      background: var(--green-soft);
+      color: var(--green-dark);
+    }
+    .state-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .state-actions button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #1c2421;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .state-actions button:hover { background: var(--green-soft); border-color: var(--green-mid); }
+
+    .done-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      gap: 12px;
+    }
+    .btn-done {
+      background: var(--green-dark);
+      color: #fff;
+      border: 0;
+      padding: 10px 26px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .scan-hint { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+    /* Right Panel */
+    .panel-pad { padding: 18px 20px; }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green-dark);
+      margin: 0 0 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .scan-input-wrap {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    #scanInput {
+      flex: 1;
+      padding: 11px 14px;
+      border: 2px solid var(--green-dark);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: monospace;
+      outline: none;
+    }
+    #scanInput:focus { box-shadow: 0 0 0 3px rgba(16, 59, 44, 0.18); }
+
+    .safeguard-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .chip {
+      background: var(--surface-soft);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .chip.ok { background: var(--green-soft); color: var(--green-dark); }
+
+    .sim-list { display: grid; gap: 8px; margin-bottom: 18px; }
+    .sim-btn {
+      width: 100%;
+      text-align: left;
+      background: #faf8f5;
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .sim-btn:hover { background: var(--green-soft); border-color: var(--green-mid); }
+    .sim-btn code { font-size: 11px; color: var(--green-dark); font-weight: 700; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+    .tab-content {
+      font-size: 12px;
+      color: var(--slate);
+      line-height: 1.5;
+      background: #faf8f5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .log-list {
+      max-height: 160px;
+      overflow-y: auto;
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 14px;
+    }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed #e5dfd5;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Focus Lost Warning Overlay -->
+  <div id="focusOverlay" onclick="resumeFocus()">
+    <h2>SCANNER PAUSED — WINDOW LOST FOCUS</h2>
+    <p>Click anywhere on this screen to re-arm the Henex handheld scanner.</p>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-dot" id="armedDot"></div>
+      <div>
+        <h1 id="headerTitle">Library scan desk</h1>
+        <span id="headerSub">GSB_Library (Owner) · Standalone</span>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="pill-toggle" role="group" aria-label="Role Switcher">
+        <button id="roleOwner" class="active" onclick="setRole('owner')">Owner (Librarian)</button>
+        <button id="roleReader" onclick="setRole('reader')">Reader</button>
+      </div>
+      <button class="btn-ghost" onclick="toggleMute()" id="muteBtn">Sound: ON</button>
+    </div>
+  </header>
+
+  <!-- Reader Catalogue View (No Scan Access) -->
+  <section id="readerView">
+    <div class="reader-head">
+      <div>
+        <h2>GSB_Library — Available Books</h2>
+        <p>Browse books available for reading. To borrow or return a book, visit the librarian desk.</p>
+      </div>
+      <span class="reader-lock-note">Read-only · Scan desk disabled</span>
+    </div>
+
+    <div class="reader-toolbar">
+      <input id="readerSearch" type="text" placeholder="Search by book title or author..." oninput="renderReaderCatalog()" />
+      <button class="filter-btn active" onclick="setReaderFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setReaderFilter('available', this)">Available Now</button>
+      <button class="filter-btn" onclick="setReaderFilter('out', this)">Currently Out</button>
+    </div>
+
+    <div class="book-grid" id="readerBookGrid"></div>
+  </section>
+
+  <!-- Owner Scan Desk -->
+  <main id="ownerView">
+    <!-- Left: Scan Result View -->
+    <section class="card">
+      <div class="scan-banner" id="scanBanner">
+        <span class="scan-banner-title" id="bannerText">READY — SCAN A BOOK DAT</span>
+        <span class="status-badge" id="statusBadge">✓ Ready</span>
+      </div>
+
+      <div class="result-body">
+        <div id="externalNotice" class="external-notice" style="display:none;">
+          This tag belongs to another library.
+        </div>
+
+        <h2 class="book-title" id="resTitle">Keep the book down · scan next</h2>
+        <p class="book-sub" id="resSub">Aim your Henex handheld scanner at any book DAT QR code, or click a mapped DAT on the right to simulate.</p>
+
+        <div class="meta-card">
+          <div class="meta-label">Library</div>
+          <div class="meta-val" id="resLibrary">—</div>
+          <div class="meta-label">Author</div>
+          <div class="meta-val" id="resAuthor">—</div>
+          <div class="meta-label">DAT serial number</div>
+          <div class="meta-val" id="resSerial">—</div>
+          <div class="meta-label">Batch</div>
+          <div class="meta-val" id="resBatch">—</div>
+          <div class="meta-label">Loan duration</div>
+          <div class="meta-val" id="resLoan">—</div>
+        </div>
+
+        <!-- Lifecycle State (Hidden for external libraries) -->
+        <div class="lifecycle-box" id="lifecycleBox" style="display:none;">
+          <div class="lifecycle-header">
+            <span>BOOK LIFECYCLE STATE (GSB_Library Only)</span>
+            <span class="state-pill" id="resState">in_library</span>
+          </div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:6px;">Quick transition (saved in browser only):</div>
+          <div class="state-actions" id="stateActions"></div>
+        </div>
+
+        <div class="done-bar">
+          <button class="btn-done" onclick="resetScanView()">Done</button>
+          <span class="scan-hint">Keep the book down · scan next</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Scanner Input + Mapped DATs + Lifecycles -->
+    <aside class="card panel-pad">
+      <div class="panel-title">Handheld Scanner Input (USB HID)</div>
+      <div class="scan-input-wrap">
+        <input id="scanInput" type="text" placeholder="Scan QR URL or DAT Serial..." autocomplete="off" />
+      </div>
+      <div class="safeguard-row">
+        <span class="chip ok">Auto-Focus Armed</span>
+        <span class="chip ok">Auto-Submit Match</span>
+        <span class="chip ok">Debounce: 650ms</span>
+      </div>
+
+      <div class="panel-title">Mapped DATs — Click to Simulate Scan</div>
+      <div class="sim-list" id="simList"></div>
+
+      <div class="panel-title">Locked Lifecycles Reference</div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('book', this)">Book</button>
+        <button class="tab-btn" onclick="showTab('membership', this)">Membership</button>
+        <button class="tab-btn" onclick="showTab('request', this)">Book Request</button>
+      </div>
+      <div class="tab-content" id="tabContent"></div>
+
+      <div class="log-list" id="logList">
+        <div style="color:#64748b;">No scans yet in this session.</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const MY_LIBRARY_NAME = "GSB_Library";
+    const STORAGE_KEY = "gsb_library_scan_desk_standalone_v3";
+
+    // Strict hidden format validation (not displayed in UI)
+    const DAT_URL_REGEX = /^https:\/\/(sh\.elorca|orca)\.in\/t?lil[a-z0-9]{7}$/i;
+    const DAT_SERIAL_REGEX = /^(test-)?elt-\d+$/i;
+
+    function isValidFormat(input) {
+      const clean = (input || "").trim();
+      return DAT_URL_REGEX.test(clean) || DAT_SERIAL_REGEX.test(clean);
+    }
+
+    const DEFAULT_BOOKS = [
+      {
+        url: "https://sh.elorca.in/tlillct54z4",
+        altUrls: [],
+        serial: "TEST-ELT-23008",
+        batch: "LIL-TEST-2311",
+        title: "Chhatrapati Shivaji (with Colour illustrations)",
+        author: "Igen B.",
+        loanDays: 14,
+        library: MY_LIBRARY_NAME,
+        isOwn: true,
+        state: "in_library"
+      },
+      {
+        url: "https://sh.elorca.in/tlilm0nsnpl",
+        altUrls: [],
+        serial: "TEST-ELT-23048",
+        batch: "LIL-TEST-2311",
+        title: "Entrepreneur (Bulletproof your business)",
+        author: "Bipin Chandran",
+        loanDays: 14,
+        library: MY_LIBRARY_NAME,
+        isOwn: true,
+        state: "in_library"
+      },
+      {
+        url: "https://orca.in/tlilmwx7jr5",
+        altUrls: ["https://sh.elorca.in/tlilmwx7jr5"],
+        serial: "TEST-ELT-23027",
+        batch: "LIL-TEST-2311",
+        title: "the New electronics",
+        author: "Binayled",
+        loanDays: 14,
+        library: MY_LIBRARY_NAME,
+        isOwn: true,
+        state: "in_library"
+      },
+      {
+        url: "https://sh.elorca.in/tlilo8pzb7w",
+        altUrls: [],
+        serial: "TEST-ELT-23026",
+        batch: "LIL-TEST-2311",
+        title: "what on Earth are AI pcs and laptops",
+        author: "Binay led",
+        loanDays: 14,
+        library: MY_LIBRARY_NAME,
+        isOwn: true,
+        state: "in_library"
+      },
+      {
+        url: "https://sh.elorca.in/lil7uavl9k",
+        altUrls: [],
+        serial: "ELT-23246",
+        batch: "LIL-2311-26",
+        title: "External Library Book",
+        author: "—",
+        loanDays: 14,
+        library: "VPU's Library",
+        isOwn: false,
+        state: "issued"
+      },
+      {
+        url: "https://sh.elorca.in/lilcrjzkjt",
+        altUrls: [],
+        serial: "ELT-23244",
+        batch: "LIL-2311-26",
+        title: "External Library Book",
+        author: "—",
+        loanDays: 14,
+        library: "VPU's Library",
+        isOwn: false,
+        state: "issued"
+      }
+    ];
+
+    const BOOK_TRANSITIONS = {
+      draft: ["unmapped"],
+      unmapped: ["in_library"],
+      in_library: ["reserved", "issued", "lost", "damaged"],
+      reserved: ["issued", "in_library"],
+      issued: ["in_library", "lost", "damaged"],
+      lost: ["in_library"],
+      damaged: ["in_library"]
+    };
+
+    const LIFECYCLE_TEXT = {
+      book: "<strong>Book Lifecycle:</strong> Draft → Unmapped → In Library ⇄ Issued | In Library → Reserved → Issued | Issued / In Library → Lost or Damaged.",
+      membership: "<strong>Membership Lifecycle:</strong> Draft → Applied → (Under Review | Rejected) | Under Review → (Active | Rejected) | Active → (Suspended | Expired).",
+      request: "<strong>Book Request Lifecycle:</strong> Book Request → Queued → Fulfilled (no direct jump to Fulfilled). Cancel allowed from Book Request or Queued."
+    };
+
+    let books = loadBooks();
+    let role = "owner";
+    let readerFilter = "all";
+    let muted = false;
+    let lastScanCode = "";
+    let lastScanTime = 0;
+    let logs = [];
+
+    function loadBooks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_BOOKS));
+    }
+
+    function saveBooks() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); } catch (e) {}
+    }
+
+    function findBookByCode(raw) {
+      const code = (raw || "").trim().toLowerCase();
+      if (!code || !isValidFormat(code)) return null;
+      return books.find((b) => {
+        if (b.url.toLowerCase() === code) return true;
+        if (b.serial.toLowerCase() === code) return true;
+        if (b.altUrls && b.altUrls.some((u) => u.toLowerCase() === code)) return true;
+        return false;
+      });
+    }
+
+    function playTone(type) {
+      if (muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (type === "own") {
+          osc.frequency.value = 880;
+          gain.gain.value = 0.08;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.12);
+        } else if (type === "external") {
+          osc.frequency.value = 520;
+          gain.gain.value = 0.09;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.2);
+        } else {
+          osc.type = "sawtooth";
+          osc.frequency.value = 210;
+          gain.gain.value = 0.08;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
+        }
+      } catch (e) {}
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById("muteBtn").textContent = muted ? "Sound: OFF" : "Sound: ON";
+    }
+
+    function setRole(nextRole) {
+      role = nextRole;
+      document.getElementById("roleOwner").classList.toggle("active", role === "owner");
+      document.getElementById("roleReader").classList.toggle("active", role === "reader");
+      document.getElementById("ownerView").style.display = role === "owner" ? "grid" : "none";
+      document.getElementById("readerView").classList.toggle("active", role === "reader");
+      document.getElementById("headerTitle").textContent = role === "owner" ? "Library scan desk" : "Library catalogue";
+      document.getElementById("headerSub").textContent = role === "owner"
+        ? "GSB_Library (Owner) · Standalone"
+        : "GSB_Library (Reader) · Browse only";
+      if (role === "owner") {
+        focusScanner();
+      } else {
+        document.getElementById("focusOverlay").classList.remove("active");
+        renderReaderCatalog();
+      }
+    }
+
+    function setReaderFilter(filter, btn) {
+      readerFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderReaderCatalog();
+    }
+
+    function renderReaderCatalog() {
+      const grid = document.getElementById("readerBookGrid");
+      const q = (document.getElementById("readerSearch").value || "").trim().toLowerCase();
+      grid.innerHTML = "";
+
+      const filtered = books.filter((b) => {
+        if (q) {
+          const hay = `${b.title} ${b.author} ${b.library}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (readerFilter === "available") return b.isOwn && b.state === "in_library";
+        if (readerFilter === "out") return b.isOwn && b.state !== "in_library";
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="color:#64748b;padding:20px;">No books match your search/filter.</div>`;
+        return;
+      }
+
+      filtered.forEach((b) => {
+        const card = document.createElement("div");
+        card.className = "book-card";
+
+        let badgeClass = "ext";
+        let badgeText = "Other Library";
+        if (b.isOwn) {
+          if (b.state === "in_library") {
+            badgeClass = "ok";
+            badgeText = "Available for Reading";
+          } else {
+            badgeClass = "out";
+            badgeText = b.state.replace("_", " ");
+          }
+        }
+
+        card.innerHTML = `
+          <div>
+            <span class="avail-badge ${badgeClass}">${badgeText}</span>
+            <h3>${b.title}</h3>
+            <p class="author">${b.isOwn ? b.author : "Details managed by " + b.library}</p>
+          </div>
+          <div class="meta-row">
+            <span>${b.library}</span>
+            <span>${b.isOwn ? b.loanDays + "-day loan" : "External tag"}</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function focusScanner() {
+      if (role === "owner") {
+        const el = document.getElementById("scanInput");
+        if (el) el.focus();
+      }
+    }
+
+    function resumeFocus() {
+      document.getElementById("focusOverlay").classList.remove("active");
+      focusScanner();
+    }
+
+    window.addEventListener("blur", () => {
+      if (role === "owner") document.getElementById("focusOverlay").classList.add("active");
+    });
+    window.addEventListener("focus", () => {
+      if (role === "owner") resumeFocus();
+    });
+
+    const scanInputEl = document.getElementById("scanInput");
+
+    scanInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const raw = e.target.value;
+        e.target.value = "";
+        handleScan(raw);
+      }
+    });
+
+    scanInputEl.addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      if (findBookByCode(val)) {
+        e.target.value = "";
+        handleScan(val);
+      }
+    });
+
+    function handleScan(rawInput) {
+      const code = (rawInput || "").trim();
+      if (!code) return;
+
+      const lower = code.toLowerCase();
+      const now = Date.now();
+      if (lower === lastScanCode && now - lastScanTime < 650) return;
+      lastScanCode = lower;
+      lastScanTime = now;
+
+      // Enforce hidden format validation before lookup
+      if (!isValidFormat(code)) {
+        showUnrecognized(code, "Scanned code does not match a valid DAT tag.");
+        playTone("error");
+        addLog(code, "INVALID");
+        focusScanner();
+        return;
+      }
+
+      const book = findBookByCode(code);
+
+      if (!book) {
+        showUnrecognized(code, `Scanned value "${code}" is not mapped in this local catalog.`);
+        playTone("error");
+        addLog(code, "UNRECOGNIZED");
+        focusScanner();
+        return;
+      }
+
+      renderBookResult(book);
+      if (book.isOwn) {
+        playTone("own");
+        addLog(book.serial, `OWN (${book.state})`);
+      } else {
+        playTone("external");
+        addLog(book.serial, "EXTERNAL (hidden)");
+      }
+      focusScanner();
+    }
+
+    function renderBookResult(book) {
+      const banner = document.getElementById("scanBanner");
+      const badge = document.getElementById("statusBadge");
+      const extNotice = document.getElementById("externalNotice");
+      const lcBox = document.getElementById("lifecycleBox");
+
+      banner.className = "scan-banner" + (book.isOwn ? "" : " external");
+      badge.className = "status-badge" + (book.isOwn ? "" : " external");
+      document.getElementById("bannerText").textContent = "CODE RECOGNISED";
+      badge.textContent = book.isOwn ? "✓ Scan result" : "External library";
+
+      document.getElementById("resTitle").textContent = book.isOwn ? book.title : "External Library Book";
+      document.getElementById("resSub").textContent = book.isOwn
+        ? `This copy belongs to ${MY_LIBRARY_NAME}. Ready for lending or lifecycle update.`
+        : "Basic tag metadata is shown below. Lifecycle state is hidden for external libraries.";
+
+      document.getElementById("resLibrary").textContent = book.library;
+      document.getElementById("resAuthor").textContent = book.isOwn ? book.author : "—";
+      document.getElementById("resSerial").textContent = book.serial;
+      document.getElementById("resBatch").textContent = book.batch;
+      document.getElementById("resLoan").textContent = book.isOwn ? `${book.loanDays} days` : "—";
+
+      if (book.isOwn) {
+        extNotice.style.display = "none";
+        lcBox.style.display = "block";
+        document.getElementById("resState").textContent = book.state.replace("_", " ");
+        renderStateButtons(book);
+      } else {
+        extNotice.style.display = "block";
+        lcBox.style.display = "none";
+      }
+    }
+
+    function renderStateButtons(book) {
+      const wrap = document.getElementById("stateActions");
+      wrap.innerHTML = "";
+      const nextStates = BOOK_TRANSITIONS[book.state] || [];
+      nextStates.forEach((st) => {
+        const btn = document.createElement("button");
+        btn.textContent = `→ ${st.replace("_", " ")}`;
+        btn.onclick = () => {
+          book.state = st;
+          saveBooks();
+          renderBookResult(book);
+          renderSimList();
+          addLog(book.serial, `STATE → ${st}`);
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function showUnrecognized(code, message) {
+      const banner = document.getElementById("scanBanner");
+      const badge = document.getElementById("statusBadge");
+      banner.className = "scan-banner error";
+      badge.className = "status-badge error";
+      document.getElementById("bannerText").textContent = "CODE NOT FOUND";
+      badge.textContent = "✕ Unrecognized";
+      document.getElementById("externalNotice").style.display = "none";
+      document.getElementById("lifecycleBox").style.display = "none";
+      document.getElementById("resTitle").textContent = "Unrecognized DAT";
+      document.getElementById("resSub").textContent = message;
+      document.getElementById("resLibrary").textContent = "—";
+      document.getElementById("resAuthor").textContent = "—";
+      document.getElementById("resSerial").textContent = code;
+      document.getElementById("resBatch").textContent = "—";
+      document.getElementById("resLoan").textContent = "—";
+    }
+
+    function resetScanView() {
+      document.getElementById("scanBanner").className = "scan-banner";
+      document.getElementById("statusBadge").className = "status-badge";
+      document.getElementById("bannerText").textContent = "READY — SCAN A BOOK DAT";
+      document.getElementById("statusBadge").textContent = "✓ Ready";
+      document.getElementById("externalNotice").style.display = "none";
+      document.getElementById("lifecycleBox").style.display = "none";
+      document.getElementById("resTitle").textContent = "Keep the book down · scan next";
+      document.getElementById("resSub").textContent = "Aim your Henex handheld scanner at any book DAT QR code, or click a mapped DAT on the right to simulate.";
+      ["resLibrary", "resAuthor", "resSerial", "resBatch", "resLoan"].forEach((id) => {
+        document.getElementById(id).textContent = "—";
+      });
+      focusScanner();
+    }
+
+    function renderSimList() {
+      const list = document.getElementById("simList");
+      list.innerHTML = "";
+      books.forEach((b) => {
+        const btn = document.createElement("button");
+        btn.className = "sim-btn";
+        btn.innerHTML = `
+          <span><strong>${b.isOwn ? b.title : "External: " + b.library}</strong><br><small style="color:#64748b">${b.isOwn ? b.author + " · " + b.state.replace("_", " ") : "Lifecycle hidden"}</small></span>
+          <code>${b.serial}</code>
+        `;
+        btn.onclick = () => handleScan(b.url);
+        list.appendChild(btn);
+      });
+    }
+
+    function addLog(code, label) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      logs.unshift({ time, code, label });
+      if (logs.length > 20) logs.pop();
+      const wrap = document.getElementById("logList");
+      wrap.innerHTML = logs.map((l) => `
+        <div class="log-item">
+          <span><strong>${l.code}</strong> · ${l.label}</span>
+          <span style="color:#64748b">${l.time}</span>
+        </div>
+      `).join("");
+    }
+
+    function showTab(key, btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tabContent").innerHTML = LIFECYCLE_TEXT[key];
+    }
+
+    renderSimList();
+    renderReaderCatalog();
+    document.getElementById("tabContent").innerHTML = LIFECYCLE_TEXT.book;
+    focusScanner();
+  </script>
+</body>
+</html>
